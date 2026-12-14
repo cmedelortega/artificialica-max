@@ -1,0 +1,5 @@
+# Edición de esta copia de Artificialica MAX. La leen el daemon (artificialica/server/src/edicion.ts), la web
+# (artificialica/src/lib/edicion.ts y next.config.ts) y la app de escritorio (artificialica/src-tauri/build.rs).
+# «cliente»: computer use solo en macOS y Windows y apagado en cada apertura, el freno pide tu confirmación, sin permisos totales.
+# Una variable ARTIFICIALICA_EDICION explícita manda sobre este archivo.
+cliente

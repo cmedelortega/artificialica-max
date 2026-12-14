@@ -1,0 +1,62 @@
+{
+  "_porque": "Contrato de capas de Artificialica MAX. Todo lo que no está en «alumno» lo regenera el autor en cada versión; «alumno» nunca viene en el repo del autor: nace de la semilla y vive en tu rama. Lo leen los prompts de instalación y actualización y la CI.",
+  "version": "1.1.0",
+  "semilla": "artificialica/cerebro/semilla",
+  "sembrar": "python3 artificialica/cerebro/sembrar.py",
+  "alumno": [
+    ".claude/memory/",
+    ".claude/plan/",
+    ".claude/now.md",
+    ".claude/diario/",
+    ".claude/daily/",
+    ".claude/knowledge/",
+    ".claude/settings.local.json",
+    "CLAUDE.local.md",
+    ".artificialica-sembrado.json",
+    "mi-negocio/",
+    "mi-marca/"
+  ],
+  "alumno_skills": "toda carpeta de .claude/skills/ que no esté en skills_del_autor",
+  "skills_del_autor": [
+    "actualizar-max",
+    "arquitectura-marketing",
+    "artificial-brain",
+    "autoresearch",
+    "bajar-a-tierra",
+    "business-intelligence",
+    "canvas",
+    "clientes",
+    "contacto-en-frio",
+    "diseno-de-marca",
+    "finance-os",
+    "goal-compiler",
+    "god-animation",
+    "google-workspace",
+    "habit-system",
+    "ideal-funnels",
+    "image-generation",
+    "intel",
+    "knowledge-search",
+    "libro-os",
+    "mapa-vivo",
+    "memory-manager",
+    "oferta",
+    "os-audit",
+    "presentaciones",
+    "radiografia",
+    "sistema-viable",
+    "skill-creator",
+    "tour-bienvenida",
+    "youtube-os"
+  ],
+  "funciones": {
+    "modo_servidor": {
+      "comando": "npm run servidor",
+      "detener": "npm run servidor -- detener",
+      "carpeta": "artificialica"
+    },
+    "dictado_groq": true,
+    "calendario": true,
+    "lienzo": true
+  }
+}

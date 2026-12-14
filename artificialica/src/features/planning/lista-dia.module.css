@@ -1,0 +1,69 @@
+/* La lista del día dentro de la franja (3 nov 2026): casillas del objetivo y tareas de Todoist en una sola lista. Luminorphism: la casilla
+   es dorada (el objetivo), la tarea un círculo de tinta (Todoist); lo hecho se tacha en su lugar. Nada late. */
+.lista { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.lista ul { list-style: none; margin: 0 0 0 -6px; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+.lista li { position: relative; display: flex; align-items: flex-start; gap: 2px; min-width: 0; border-radius: 9px; transition: background 140ms; }
+.lista li:hover, .lista li[data-resaltado] { background: rgba(var(--l-velo-ambar-rgb, var(--gold-rgb)), 0.08); }
+
+.marca { flex: none; display: grid; place-items: center; width: 28px; height: 26px; padding: 0; border: 0; background: none; cursor: pointer; color: var(--background); }
+.marca:disabled { cursor: default; }
+.marca i { display: grid; place-items: center; width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--foreground) 34%, transparent); transition: background 200ms, border-color 200ms, transform 200ms; }
+.marca i svg { width: 10px; height: 10px; visibility: hidden; }
+li[data-origen='casilla'] .marca i { border-radius: 5px; border-color: color-mix(in srgb, var(--l-borde-ambar, var(--gold)) 75%, var(--foreground)); }
+.marca:hover:not(:disabled) i { border-color: var(--success, var(--primary)); transform: scale(1.06); }
+li[data-origen='casilla'] .marca:hover:not(:disabled) i { border-color: var(--l-borde-ambar, var(--gold)); }
+li[data-hecho] .marca i { background: var(--success, var(--primary)); border-color: var(--success, var(--primary)); }
+li[data-hecho][data-origen='casilla'] .marca i { background: var(--gold); border-color: var(--l-borde-ambar, var(--gold)); color: var(--l-gris-0, #111); }
+li[data-hecho] .marca i svg { visibility: visible; }
+li[data-vencida] .marca i { border-color: color-mix(in srgb, var(--error) 55%, transparent); }
+
+/* Prioridades de Todoist (8 nov 2026): el anillo y su velo con el color de allá; P4 queda en el gris de siempre. Hecha, se llena de su color. */
+.lista li[data-p='1'] { --pc: var(--prioridad-1); }
+.lista li[data-p='2'] { --pc: var(--prioridad-2); }
+.lista li[data-p='3'] { --pc: var(--prioridad-3); }
+li[data-origen='tarea'][data-p]:not([data-p='4']) .marca i { border-color: var(--pc); background: color-mix(in srgb, var(--pc) 12%, transparent); }
+li[data-origen='tarea'][data-p]:not([data-p='4']) .marca:hover:not(:disabled) i { border-color: var(--pc); background: color-mix(in srgb, var(--pc) 22%, transparent); }
+li[data-origen='tarea'][data-p][data-hecho]:not([data-p='4']) .marca i { background: var(--pc); border-color: var(--pc); }
+li[data-origen='tarea'][data-p]:not([data-p='4']):not([data-hecho]) .marca i svg { color: var(--pc); }
+li[data-origen='tarea'][data-p]:not([data-p='4']):not([data-hecho]) .marca:hover:not(:disabled) i svg { visibility: visible; }
+
+/* La bandera de prioridad: aparece con el mouse encima o el foco dentro, como en Todoist; el menú cuelga de la fila. */
+.bandera { flex: none; align-self: center; display: grid; place-items: center; width: 24px; height: 24px; margin-right: 2px; padding: 0; border: 0; border-radius: 6px;
+  background: none; color: var(--muted); cursor: pointer; opacity: 0; transition: opacity 120ms, background 120ms; }
+.lista li:hover .bandera, .lista li:focus-within .bandera, .lista li[data-menu-abierto] .bandera { opacity: 1; }
+.bandera:hover { color: var(--foreground); background: color-mix(in srgb, var(--foreground) 7%, transparent); }
+.menu { position: fixed; z-index: 1000; width: 200px; box-sizing: border-box; gap: 0; display: flex; flex-direction: column; padding: 4px; border-radius: 10px;
+  background: var(--card); box-shadow: 0 0 0 1px color-mix(in srgb, var(--foreground) 10%, transparent), 0 10px 28px rgba(var(--l-sombra-rgb, 15, 23, 42), .16); }
+.menu button { display: flex; align-items: center; gap: 9px; padding: 6px 8px; border: 0; border-radius: 7px; background: none; color: var(--foreground); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.menu button:hover, .menu button:focus-visible { background: color-mix(in srgb, var(--foreground) 7%, transparent); outline: none; }
+.menu button span { flex: 1; }
+.menu button svg:first-child { color: var(--muted); }
+.menu button[data-p='1'] svg:first-child { color: var(--prioridad-1); fill: var(--prioridad-1); }
+.menu button[data-p='2'] svg:first-child { color: var(--prioridad-2); fill: var(--prioridad-2); }
+.menu button[data-p='3'] svg:first-child { color: var(--prioridad-3); fill: var(--prioridad-3); }
+.menu button > svg:last-child { color: var(--muted); }
+.menu kbd { font: inherit; font-size: 11px; color: var(--muted); }
+
+.cuerpo { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 8px; padding: 4px 8px 4px 2px; border: 0; background: none; color: var(--foreground);
+  font: inherit; text-align: left; cursor: pointer; }
+.cuerpo:disabled { cursor: default; }
+.texto { flex: 1 1 auto; min-width: 0; font-size: 13.5px; line-height: 1.38; text-wrap: pretty; transition: color 200ms; }
+li[data-hecho] .texto { color: var(--muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted) 60%, transparent); }
+.cuerpo time { flex: none; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+.cuerpo time small { font-size: 11px; font-weight: 500; }
+.cuerpo svg { flex: none; align-self: center; color: var(--muted); }
+.vencio { flex: none; font-size: 11px; font-weight: 600; color: color-mix(in srgb, var(--error) 80%, var(--foreground)); white-space: nowrap; }
+.lista li[data-vencida] { box-shadow: inset 2px 0 0 color-mix(in srgb, var(--error) 60%, transparent); }
+
+.pie { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; }
+.pie > div { flex: 0 1 auto; margin-left: 0; }
+.pie:has(form) > div { flex: 1 1 100%; }
+.nueva { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px 3px 6px; border: 0; border-radius: 8px; background: transparent; color: var(--muted);
+  font: inherit; font-size: 13px; cursor: pointer; }
+.nueva:hover { color: var(--foreground); background: color-mix(in srgb, var(--foreground) 6%, transparent); }
+.fallo { margin: 0; font-size: 12px; color: var(--error); }
+
+.entra { animation: entra 360ms cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--i, 0) * 28ms); }
+@keyframes entra { from { opacity: 0; transform: translateY(3px); } }
+@media (prefers-reduced-motion: reduce) { .entra { animation: none; } .marca i { transition: none; } }

@@ -1,0 +1,4 @@
+# Llave que firma las versiones de Artificialica MAX (formato allowed_signers de OpenSSH).
+# Quien instala guarda una copia FUERA del repositorio (~/.config/artificialica-max/firmas-permitidas) y desde entonces
+# cada actualización se verifica contra ESA copia. Huella: SHA256:bUkRYPkBnS7dnlTWdg7wZ/40HzSZZv+/Q2Kp+m/kMfg
+artificialica-publicacion namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGKfuQnfiIiAmRlvdY1YztR3Jh835eWnzHuPqpyh6G41

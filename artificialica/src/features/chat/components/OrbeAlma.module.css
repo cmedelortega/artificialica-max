@@ -1,0 +1,12 @@
+/* Artificialica MAX · el Orbe de Alma: quieto respira; escucha, piensa y habla con otro pulso. */
+.marco { display: grid; place-items: center; width: 100%; height: 100%; min-width: 0; min-height: 0; overflow: hidden; }
+.orbe { width: 100%; height: 100%; max-width: min(46vh, 420px); max-height: min(46vh, 420px); object-fit: contain; border-radius: 50%; animation: respira 4.8s ease-in-out infinite; will-change: transform, filter; }
+.sello { max-width: none; max-height: none; }
+.listening { animation-duration: 2.4s; }
+.thinking, .transcribing { animation: piensa 1.9s ease-in-out infinite; }
+.speaking { animation: habla .85s ease-in-out infinite; }
+.error { filter: saturate(.35); animation: none; }
+@keyframes respira { 50% { transform: scale(1.035); filter: drop-shadow(0 0 14px rgba(255, 166, 77, .35)); } }
+@keyframes piensa { 50% { transform: scale(.965); filter: drop-shadow(0 0 22px rgba(143, 180, 215, .5)) brightness(1.06); } }
+@keyframes habla { 50% { transform: scale(1.06); filter: drop-shadow(0 0 26px rgba(255, 166, 77, .6)); } }
+@media (prefers-reduced-motion: reduce) { .orbe { animation: none; } }

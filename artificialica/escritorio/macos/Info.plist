@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>Artificialica MAX</string>
+  <key>CFBundleDisplayName</key><string>Artificialica MAX</string>
+  <key>CFBundleIdentifier</key><string>ai.artificialica.escritorio</string>
+  <key>CFBundleExecutable</key><string>artificialica</string>
+  <key>CFBundleIconFile</key><string>icon.icns</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>@VERSION@</string>
+  <key>CFBundleVersion</key><string>@VERSION@</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>CFBundleDevelopmentRegion</key><string>es</string>
+  <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
+  <key>LSMinimumSystemVersion</key><string>12.0</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSSupportsAutomaticGraphicsSwitching</key><true/>
+  <key>NSMicrophoneUsageDescription</key><string>Artificialica MAX usa el micrófono solo cuando dictas un mensaje a tu Alma.</string>
+  <key>NSCameraUsageDescription</key><string>Artificialica MAX usa la cámara solo cuando entras a una sala de video.</string>
+</dict>
+</plist>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><defs><style></style>
+<linearGradient id="gAzul" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4A66B8"/><stop offset="1" stop-color="#2A3E7E"/></linearGradient>
+<linearGradient id="gAmbar" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFC27A"/><stop offset="1" stop-color="#FD8009"/></linearGradient>
+<radialGradient id="gOrbe" cx=".38" cy=".35" r=".75"><stop offset="0" stop-color="#FFD9A8"/><stop offset=".35" stop-color="#FFA64D"/><stop offset=".75" stop-color="#4A66B8"/><stop offset="1" stop-color="#1A2C66"/></radialGradient></defs><g transform="translate(0,0) scale(1)">
+<rect width="120" height="120" rx="28" fill="url(#gAzul)"/>
+<path d="M33 93 L60 32 L87 93" fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M44 75 Q60 86 76 75" fill="none" stroke="#8FB4D7" stroke-width="9" stroke-linecap="round"/>
+<circle cx="60" cy="30" r="10" fill="url(#gAmbar)"/></g></svg>

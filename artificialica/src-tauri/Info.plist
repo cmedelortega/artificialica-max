@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Artificialica MAX usa el micrófono solo cuando tú lo activas, para que hables con Alma y dictes notas de voz.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Artificialica MAX usa la cámara solo cuando la enciendes en Live, y adjunta un cuadro al enviar cada mensaje para que Alma te vea. No graba ni guarda video.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Artificialica MAX usa el reconocimiento de voz para escuchar «Oye Alma» y transcribir lo que dices.</string>
+</dict>
+</plist>
