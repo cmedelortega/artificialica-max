@@ -20,6 +20,7 @@ import type { SSEEvent, OpsSource, SessionOverrides } from './agent.js'
 import { esEdicionCliente, textoMotorApiApagado } from './edicion.js'
 import { CUENTA_ALTERNA_NO_DISPONIBLE, dirCodexAlterna } from './cuentas-alternas.js'
 import { tr, trMarca } from './i18n/tr.js'
+import { codexPermitido, decidirAprobacionCodex, esAprobacionCodex, parametrosSeguridadCodex, revisarHerramientaApp, type ElementoCodex } from './cliente/guardia-codex.js'
 
 /** Edición cliente (AUDITORIA I4): Codex escribe solo en el workspace. La instalación de Daniel, acceso total como siempre. */
 const sandboxCodex = () => (esEdicionCliente() ? 'workspace-write' : 'danger-full-access') as 'workspace-write' | 'danger-full-access'
@@ -116,14 +117,26 @@ export function isCodexModel(id: string | null | undefined): boolean {
   return !!id && /^(gpt-|codex-|o[1-9])/i.test(id)
 }
 
+/** Rutas del codex.exe del paquete oficial @openai/codex en una instalación global de npm en Windows. */
+function codexExeWindows(): string[] {
+  const exe = path.join('@openai', 'codex-win32-x64', 'vendor', 'x86_64-pc-windows-msvc', 'bin', 'codex.exe')
+  // Prefijo propio del instalador de Artificialica MAX (--chatgpt) y la instalación global de npm del alumno.
+  const prefijos = [path.join(os.homedir(), '.artificialica-max', 'codex', 'node_modules'), ...(process.env['APPDATA'] ? [path.join(process.env['APPDATA'], 'npm', 'node_modules')] : [])]
+  return prefijos.flatMap(nm => [path.join(nm, '@openai', 'codex', 'node_modules', exe), path.join(nm, exe)])
+}
+
 /** Binario del CLI. launchd NO hereda el PATH del shell (el plist apunta a nvm +
  *  homebrew), así que resolvemos rutas conocidas antes de caer al PATH. */
 export function resolveCodexBin(): string {
   const candidates = [
     process.env['CODEX_BIN'],
     path.join(os.homedir(), '.local', 'bin', 'codex'),
+    path.join(os.homedir(), '.artificialica-max', 'codex', 'bin', 'codex'),
     // Edición cliente: solo CODEX_BIN, ~/.local/bin o el PATH del alumno; nada de rutas de Homebrew ni apps de Daniel.
     ...(esEdicionCliente() ? [] : ['/opt/homebrew/bin/codex', '/usr/local/bin/codex', '/Applications/ChatGPT.app/Contents/Resources/codex']),
+    // Windows (17 dic 2026): el `codex.cmd` de npm no se puede lanzar sin shell; se usa el codex.exe que trae el paquete
+    // oficial @openai/codex (instalación global de npm del alumno: %APPDATA%\npm).
+    ...(process.platform === 'win32' ? codexExeWindows() : []),
   ].filter((p): p is string => !!p)
   for (const p of candidates) if (existsSync(p)) return p
   return 'codex'
@@ -144,12 +157,25 @@ function configEffort(home: string): string | null {
 }
 export function codexConfiguredEffort(account?: string | null): string | null { return configEffort(codexHomeFor(account)) }
 
+/**
+ * Edición cliente (17 dic 2026): sin modelo elegido ni `model` en su config.toml, el de fábrica puede no existir en el
+ * plan de ChatGPT de la persona. Entonces se usa el que el App Server marca por defecto para su cuenta (o el primero).
+ */
+async function modeloDisponible(account: string, deseado: string, elegido: boolean): Promise<string> {
+  if (!esEdicionCliente() || elegido || rutaDeCuenta(account) || /^\s*model\s*=/m.test(configToml(codexHomeFor(account)))) return deseado
+  try {
+    const modelos = await codexRuntime().models(account)
+    if (modelos.some(m => m.value === deseado)) return deseado
+    return modelos.find(m => m.isDefault)?.value ?? modelos[0]?.value ?? deseado
+  } catch { return deseado }
+}
+
 /** Capture effective settings before accepting queued work, never at dispatch. */
 export async function resolveCodexSelection(account: string, overrides: SessionOverrides, effort?: string): Promise<CodexSelection> {
   if (overrides.model && !codexModelBelongs(account, overrides.model)) throw new Error(rutaDeCuenta(account) ? 'El modelo seleccionado no pertenece a este espacio.' : 'El modelo seleccionado no pertenece a esta cuenta OpenAI.')
   if (overrides.ultracode) throw new Error('Ultracode no está anunciado por este runtime OpenAI; no se aplicará otro ajuste en su lugar.')
   return codexRuntime().resolveSelection(account, {
-    model: codexCurrentModel(account, overrides.model),
+    model: await modeloDisponible(account, codexCurrentModel(account, overrides.model), !!overrides.model),
     effort: effort ?? overrides.effort ?? null, // sin elección: el pool aplica el default medium (2 oct 2026)
     serviceTier: overrides.fast ? 'priority' : 'default',
   })
@@ -188,7 +214,7 @@ export function codexRuntime(): CodexRuntimePool {
 /** Bifurca el hilo Codex de una conversación (menú «⋯ → Bifurcar», 1 oct 2026): devuelve el id del hilo nuevo,
  *  con toda la historia del original. Mismos parámetros de ejecución que un turno normal de esa cuenta. */
 export async function forkCodexThread(threadId: string, account: string): Promise<string> {
-  if (esEdicionCliente()) throw new Error(tr(MENSAJE_CODEX_CLIENTE))
+  if (!codexPermitido()) throw new Error(tr(MENSAJE_CODEX_CLIENTE))
   const pool = codexRuntime()
   const model = codexCurrentModel(account)
   const runtimeModel = await pool.validateSelection(account, { model, effort: configEffort(codexHomeFor(account)) })
@@ -196,7 +222,9 @@ export async function forkCodexThread(threadId: string, account: string): Promis
   const config = codexContextConfig(runtimeModel)
   const lock = `${account}:${threadId}`
   if (activeNativeThreads.has(lock)) throw new Error('Esta conversación aún tiene un turno activo. Espera su finalización.')
-  return forkNativeThread(client, threadId, { cwd: PROJECT_ROOT, model, modelProvider: codexModelProvider(account), sandbox: sandboxCodex(), approvalPolicy: 'never', ...(config ? { config } : {}) })
+  const seguridad = parametrosSeguridadCodex(esEdicionCliente())
+  const config2 = { ...(config ?? {}), ...seguridad.config }
+  return forkNativeThread(client, threadId, { cwd: PROJECT_ROOT, model, modelProvider: codexModelProvider(account), sandbox: sandboxCodex(), approvalPolicy: seguridad.approvalPolicy, ...(Object.keys(config2).length ? { config: config2 } : {}) })
 }
 
 const pendingNativeQuestions = new Map<string, { answer: (answers: Record<string, string> | null) => boolean }>()
@@ -227,10 +255,15 @@ export async function* runCodexStream(
 ): AsyncGenerator<SSEEvent> {
   // Seguridad noche 21 oct (carril 2): en la edición cliente Codex correría con `approvalPolicy: 'never'` y sin la guardia
   // de Artificialica (confirmación humana, secretos negados, contenido de afuera = datos). Hasta que tenga su propia guardia, no corre.
-  if (esEdicionCliente()) { yield { type: 'error', message: tr(MENSAJE_CODEX_CLIENTE) }; return }
+  // 17 dic 2026: en la edición cliente corre solo con el interruptor ARTIFICIALICA_CODEX=1 y con la guardia de
+  // cliente/guardia-codex.ts (approvalPolicy 'untrusted' + la misma política y tarjeta que Claude).
+  if (!codexPermitido()) { yield { type: 'error', message: tr(MENSAJE_CODEX_CLIENTE) }; return }
+  const cliente = esEdicionCliente()
+  const seguridad = parametrosSeguridadCodex(cliente)
+  const elementos = new Map<string, ElementoCodex>()
   const pool = codexRuntime()
   const home = codexHomeFor(account)
-  const model = selection ? selection.model : codexCurrentModel(account, overrides?.model)
+  const model = selection ? selection.model : await modeloDisponible(account, codexCurrentModel(account, overrides?.model), !!overrides?.model)
   const effortLevel = selection ? selection.effort : effort ?? overrides?.effort ?? configEffort(home)
   const startedAt = Date.now()
   let lock = threadId ? `${account}:${threadId}` : undefined
@@ -248,8 +281,8 @@ export async function* runCodexStream(
     if (signal?.aborted) throw new Error('Interrumpido antes de enviar.')
     // Preserve the existing daemon's explicit execution policy. Permissions UI is
     // a separate contract; no hidden approval or account fallback is introduced here.
-    const config = codexContextConfig(runtimeModel)
-    const params = { ...(!threadId ? { dynamicTools: [...cabinaDynamicTools(), ...(live ? live.dynamicTools() : [])] } : {}), cwd: PROJECT_ROOT, model, modelProvider: codexModelProvider(account), sandbox: sandboxCodex(), approvalPolicy: 'never', ...(config ? { config } : {}) }
+    const config = { ...(codexContextConfig(runtimeModel) ?? {}), ...seguridad.config }
+    const params = { ...(!threadId ? { dynamicTools: [...cabinaDynamicTools(), ...(live ? live.dynamicTools() : [])] } : {}), cwd: PROJECT_ROOT, model, modelProvider: codexModelProvider(account), sandbox: sandboxCodex(), approvalPolicy: seguridad.approvalPolicy, ...(Object.keys(config).length ? { config } : {}) }
     let session: { thread: { id: string; status?: { type: string } }; model: string }
     if (edit) {
       if (!threadId) throw new Error('No existe una conversación nativa para esta edición.')
@@ -286,9 +319,22 @@ export async function* runCodexStream(
       if (event.type === 'started') {
         yield { type: 'native_turn', threadId: event.threadId, turnId: event.turnId, account }
       } else if (event.type === 'update') {
+        if (event.update.type === 'item') elementos.set(event.update.item.id, { kind: event.update.item.kind, data: event.update.item.data })
         for (const projected of projection.apply(event.update)) yield projected
       } else {
         const request = event.request
+        if (cliente && esAprobacionCodex(request.method)) {
+          // Guardia (17 dic 2026): comando o cambio de archivos → misma política y tarjeta que Claude.
+          const itemId = typeof request.params.itemId === 'string' ? request.params.itemId : ''
+          const d = await decidirAprobacionCodex({ method: request.method, params: request.params }, elementos.get(itemId), { signal, registrar: ev => opsLogger.log('guardia_codex', source, ev, threadId) })
+          if (!signal?.aborted) client.respond(request.id, d.respuesta)
+          continue
+        }
+        if (cliente && request.method === 'item/tool/call' && typeof request.params.tool === 'string' && (request.params.tool.startsWith('cabina_') || request.params.tool === 'live_workspace')) {
+          const nombre = request.params.tool === 'live_workspace' ? 'mcp__live__workspace' : `mcp__cabina__${request.params.tool.slice('cabina_'.length)}`
+          const motivo = await revisarHerramientaApp(nombre, request.params.arguments, { signal, registrar: ev => opsLogger.log('guardia_codex', source, ev, threadId) })
+          if (motivo) { if (!signal?.aborted) client.respond(request.id, { contentItems: [{ type: 'inputText', text: motivo }], success: false }); continue }
+        }
         if (request.method === 'item/tool/call' && typeof request.params.tool === 'string' && request.params.tool.startsWith('cabina_')) {
           const result = await ejecutarCabina(request.params.tool.slice('cabina_'.length), request.params.arguments)
           if (!signal?.aborted) client.respond(request.id, { contentItems: [{ type: 'inputText', text: result.text }], success: !result.error })

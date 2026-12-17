@@ -12,6 +12,7 @@ import { pantallaVirtualServidor } from '@/features/permisos/lib/pantalla-server
 import { entregarSiguiente } from '@/features/primer-arranque/lib/tour-servidor'
 import { publicarCapitulo } from '@/features/primer-arranque/lib/tour-chat'
 import { tr } from '@/shared/i18n'
+import { codexEnCliente } from '@/shared/lib/espacios-chat'
 
 // Primer arranque de la edición cliente (11 oct 2026): aceptación de los textos legales, nombre y cierre con el
 // primer mensaje de Alma. Solo la app (cookie del secreto por instalación); en la instalación de Daniel no existe.
@@ -36,7 +37,7 @@ export async function GET() {
   }
 }
 
-type Cuerpo = { accion?: unknown; version?: unknown; nombre?: unknown }
+type Cuerpo = { accion?: unknown; version?: unknown; nombre?: unknown; cuenta?: unknown }
 
 export async function POST(request: Request) {
   const no = await soloAppCliente(request, true)
@@ -60,7 +61,9 @@ export async function POST(request: Request) {
         sesion = randomUUID()
         const db = createServiceClient()
         const ahora = new Date().toISOString()
-        const s = await db.from('chat_sessions').insert({ id: sesion, title: tr('Bienvenida'), profile_id: LOCAL_DESKTOP_USER_ID, account: null, last_message_at: ahora, is_favorite: false, archived_at: null })
+        // ChatGPT (17 dic 2026): si la persona entra con su ChatGPT (Codex), la bienvenida nace en ese espacio.
+        const cuenta = body.cuenta === 'codex' && codexEnCliente() ? 'codex' : null
+        const s = await db.from('chat_sessions').insert({ id: sesion, title: tr('Bienvenida'), profile_id: LOCAL_DESKTOP_USER_ID, account: cuenta, last_message_at: ahora, is_favorite: false, archived_at: null })
         if (s.error) throw new Error(s.error.message)
         // El nivel que eligió en el paso de autonomía (0.2.15): lo dice el daemon; sin respuesta, el mensaje de siempre.
         let modo: 'preguntar' | 'carpeta' | 'autonomo' | undefined

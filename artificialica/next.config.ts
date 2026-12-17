@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next'
+import { readFileSync } from 'node:fs'
 import { INSTALACION } from './src/config/instalacion'
 import { aplicarMarcador } from './src/lib/edicion'
 import { CSP_CALLBACK, RUTA_CALLBACK } from './src/features/primer-arranque/lib/openrouter-rutas'
@@ -42,6 +43,8 @@ const CSP_CLIENTE = [
 // Se fija en el entorno del proceso padre antes de que nazcan los workers, que lo heredan.
 process.env.ARTIFICIALICA_BUILD_ID ||= Date.now().toString(36)
 const ARTIFICIALICA_BUILD = process.env.ARTIFICIALICA_BUILD_ID
+// Versión con ChatGPT (17 dic 2026): `ARTIFICIALICA_CODEX=1` o el marcador `CODEX` («activo») junto a este archivo.
+const CODEX_EN_BUILD = process.env.ARTIFICIALICA_CODEX === '1' || (() => { try { return readFileSync(new URL('./CODEX', import.meta.url), 'utf8').split(/\r?\n/).map(l => l.trim()).find(l => l && !l.startsWith('#'))?.toLowerCase() === 'activo' } catch { return false } })()
 
 const nextConfig: NextConfig = {
   // Modo servidor (`npm run servidor`, 21 oct 2026): solo dentro de la edición cliente y solo si el build lo pide.
@@ -49,6 +52,9 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_ARTIFICIALICA_BUILD: ARTIFICIALICA_BUILD,
     NEXT_PUBLIC_ARTIFICIALICA_EDICION: EDICION_CLIENTE ? 'cliente' : '',
     NEXT_PUBLIC_ARTIFICIALICA_MODO_SERVIDOR: EDICION_CLIENTE && process.env.ARTIFICIALICA_MODO_SERVIDOR === '1' ? '1' : '',
+    // ChatGPT (Codex) en la edición cliente (17 dic 2026): solo si el build lo pide; MOTOR=codex lo deja por defecto.
+    NEXT_PUBLIC_ARTIFICIALICA_CODEX: CODEX_EN_BUILD ? '1' : '',
+    NEXT_PUBLIC_ARTIFICIALICA_MOTOR: CODEX_EN_BUILD && process.env.ARTIFICIALICA_MOTOR === 'codex' ? 'codex' : '',
   },
   // Protección contra desfase de versiones (27 oct 2026): la app aplica los deploys «en reposo», así que una ventana con
   // el JS anterior seguía navegando contra el build nuevo y el RSC le pedía componentes que su JS no tiene (React #130,

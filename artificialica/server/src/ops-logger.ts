@@ -31,6 +31,7 @@ export type OpsEventType =
   | 'browser_site'
   | 'confirmacion_pendiente'
   | 'confirmacion_resuelta'
+  | 'guardia_codex'
 
 export interface OpsEvent {
   id: string

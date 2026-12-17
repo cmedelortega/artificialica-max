@@ -420,7 +420,9 @@ export async function detectarCodex(op: { env?: NodeJS.ProcessEnv; ejecutar?: Ej
   const env = op.env ?? process.env
   const win = process.platform === 'win32'
   const ruta = op.ruta !== undefined ? op.ruta : (() => {
-    const dirs = [...(env.PATH ?? env.Path ?? '').split(win ? ';' : delimiter), ...pathVigenteWindows(env), join(homedir(), '.local', 'bin'), '/opt/homebrew/bin', '/usr/local/bin', ...(env.APPDATA ? [join(env.APPDATA, 'npm')] : [])].filter(Boolean)
+    const dirs = [...(env.PATH ?? env.Path ?? '').split(win ? ';' : delimiter), ...pathVigenteWindows(env), join(homedir(), '.local', 'bin'), '/opt/homebrew/bin', '/usr/local/bin', ...(env.APPDATA ? [join(env.APPDATA, 'npm')] : []),
+      // El Codex que instala el instalador de Artificialica MAX con --chatgpt (npm oficial, prefijo propio; 17 dic 2026).
+      join(homedir(), '.artificialica-max', 'codex'), join(homedir(), '.artificialica-max', 'codex', 'bin')].filter(Boolean)
     for (const d of dirs) for (const n of win ? ['codex.exe', 'codex.cmd'] : ['codex']) { const p = join(d, n); try { if (statSync(p).isFile()) return p } catch { /* siguiente */ } }
     return null
   })()

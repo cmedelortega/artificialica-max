@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { ESPACIOS_NO_DEFAULT, espacioDisponible, type EspacioChat } from '@/shared/lib/espacios-chat'
+import { ESPACIOS_NO_DEFAULT, codexEnCliente, espacioDisponible, type EspacioChat } from '@/shared/lib/espacios-chat'
 import { esEdicionCliente } from '@/lib/edicion'
 import { instalacion } from '@/config'
 import { tr } from '@/shared/i18n'
@@ -46,7 +46,11 @@ export interface AccountOption {
 
 // Edición cliente: un solo espacio, Claude con la llave del alumno (las cuentas de abajo son de la instalación del autor).
 const CLIENTE = esEdicionCliente()
-const SOLO_CLIENTE: AccountOption[] = [{ id: 'default', label: 'Claude', get sublabel() { return tr('Con tu llave de Anthropic o tu sesión de Claude') } }]
+const SOLO_CLIENTE: AccountOption[] = [
+  { id: 'default', label: 'Claude', get sublabel() { return tr('Con tu llave de Anthropic o tu sesión de Claude') } },
+  // 17 dic 2026: ChatGPT (Codex) con la sesión del alumno, solo si la edición se construyó con el interruptor.
+  ...(codexEnCliente() ? [{ id: 'codex' as const, label: 'ChatGPT', get sublabel() { return tr('Con tu suscripción de ChatGPT (Codex)') } }] : []),
+]
 
 /** Subtítulo de un espacio: el de la instalación si lo declara; si no, una descripción neutra. */
 const ETIQUETAS_NEUTRAS: Record<string, string> = {
@@ -97,7 +101,11 @@ const STORAGE_KEY = 'chat:account'
 function readInitial(): ChatAccount {
   if (typeof window === 'undefined') return 'default'
   try {
-    const guardada = toChatAccount(window.localStorage.getItem(STORAGE_KEY))
+    const cruda = window.localStorage.getItem(STORAGE_KEY)
+    // ChatGPT por defecto (17 dic 2026): una edición construida solo para ChatGPT (`NEXT_PUBLIC_ARTIFICIALICA_MOTOR=codex`)
+    // arranca en ese espacio mientras la persona no elija otro.
+    if (cruda === null && CLIENTE && codexEnCliente() && process.env.NEXT_PUBLIC_ARTIFICIALICA_MOTOR === 'codex') return 'codex'
+    const guardada = toChatAccount(cruda)
     return guardada
   } catch {
     return 'default'

@@ -71,7 +71,7 @@ export function PrimerArranque({ reaceptacion = false }: { reaceptacion?: boolea
   const llavesListas = llaves.listo
   // La prueba de la llave vive aquí: el panel la llena y «Listo» la lee (y la repite).
   const pruebaLlave = usePruebaConexion()
-  const sinCredito = llavesListas && llaves.motor !== 'suscripcion' && reprobarAlVolver(pruebaLlave.prueba)
+  const sinCredito = llavesListas && llaves.motor !== 'suscripcion' && llaves.motor !== 'chatgpt' && reprobarAlVolver(pruebaLlave.prueba)
   const [sandbox, setSandbox] = useState<EstadoSandbox | null>(demo ? { disponible: demo.permisos.sandbox, sistema: demo.permisos.sandbox ? 'macos' : 'windows' } : null)
   // ¿Esta instalación vive en el servidor de la persona (nube.sh)? Cambia el paso «Dónde vive» y los textos de «es tuyo».
   const [enServidor, setEnServidor] = useState(false)
@@ -158,7 +158,7 @@ export function PrimerArranque({ reaceptacion = false }: { reaceptacion?: boolea
       }
       if (paso === 'monitoreo' && conMonitoreo) await fijarConsentimiento(monitoreo)
       if (paso === 'listo') {
-        const j = await post({ accion: 'completar' }) as { sesion?: string }
+        const j = await post({ accion: 'completar', ...(llaves.motor === 'chatgpt' ? { cuenta: 'codex' } : {}) }) as { sesion?: string }
         // Recarga completa: entra al shell de la app (ya con el primer arranque cumplido) en la conversación de bienvenida.
         window.location.replace(j.sesion ? `/chat?session=${encodeURIComponent(j.sesion)}` : '/chat')
         return
@@ -304,6 +304,7 @@ export function PrimerArranque({ reaceptacion = false }: { reaceptacion?: boolea
                 <Resumen tono="ok">{tr('Aviso de privacidad, términos y licencia aceptados')}</Resumen>
                 {!llavesListas ? <Resumen tono="alerta">{tr('Sin llave todavía: ponla en Ajustes › Llaves')}</Resumen>
                   : sinCredito ? <Resumen tono="alerta"><b className="font-semibold">{tr('Conectado, falta crédito.')}</b> {tr('Alma no podrá responder hasta que recargues.')}</Resumen>
+                  : llaves.motor === 'chatgpt' ? <Resumen tono="ok">{tr('Alma conectada con tu ChatGPT (tu suscripción). Puede leer archivos fuera de su carpeta sin preguntarte.')}</Resumen>
                   : llaves.motor === 'suscripcion' ? <Resumen tono="ok">{pruebaLlave.prueba?.ok ? tr('Alma conectada y probada con tu Claude Code') : tr('Alma conectada con tu Claude Code (tu suscripción)')}</Resumen>
                   : <Resumen tono="ok">{pruebaLlave.prueba?.ok ? tr('Alma conectada y probada con tu cuenta') : tr('Alma conectada con tu llave')}</Resumen>}
                 <Resumen tono="ok">{modo === 'autonomo' ? tr('Modo Autónomo: Alma actúa sin pedirte clic, salvo dinero, secretos, borrados grandes y envíos a muchos') : modo === 'carpeta' ? tr('Automático en mi carpeta: Alma pregunta antes de lo que sale de tu computadora') : tr('Preguntar siempre: Alma te pide un clic para casi todo')}</Resumen>

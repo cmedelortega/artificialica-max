@@ -24,6 +24,25 @@
 > Instala Artificialica MAX siguiendo https://github.com/cmedelortega/artificialica-max/blob/main/INSTALAR.md
 > ```
 >
+> **¿No tienes Claude, pero sí ChatGPT de pago (Plus o superior)?** Windows, en tu computadora:
+>
+> 1. Instala **Visual Studio Code** (gratis): https://code.visualstudio.com/ . Ábrelo y, en **Extensiones** (los cuatro
+>    cuadritos de la izquierda), busca **«Codex»** e instala la de **OpenAI**. Ábrela y pulsa **«Sign in with ChatGPT»**.
+>    (Si ya tienes la app de Codex, también sirve.)
+> 2. En VS Code: **Archivo › Abrir carpeta…** y elige tu carpeta personal (la que lleva tu nombre).
+> 3. En el chat de Codex pega el prompt de abajo. Codex te va a pedir **permiso para usar internet y para instalar**
+>    (Git, Node, Python y Codex): **acéptalo** cada vez (si te ofrece aprobarlo para toda la sesión, elígelo). Si Windows
+>    muestra su propia ventana de permiso, acéptala también.
+> 4. Si se abre tu navegador, entra a tu cuenta de ChatGPT y autoriza. Espera de 10 a 20 minutos: la app se abre sola.
+>
+> ```text
+> Instala Artificialica MAX con mi ChatGPT siguiendo https://github.com/cmedelortega/artificialica-max/blob/main/INSTALAR.md
+> ```
+>
+> **Importante con ChatGPT:** Alma te pide permiso antes de cambiar, borrar, enviar o instalar algo, pero **puede leer
+> archivos de tu computadora fuera de su carpeta sin preguntarte**. No guardes contraseñas en archivos de texto. Con
+> Claude esas lecturas sí se bloquean.
+>
 > **2 · Solo en tu servidor (beta).** Artificialica MAX vive en un servidor tuyo en la nube, prendido siempre. Entras desde el navegador
 > de cualquier computadora o desde tu teléfono por tu red privada de Tailscale, aunque tu computadora esté apagada.
 >
@@ -112,6 +131,33 @@ Según el camino:
   el espejo vive de él. Al terminar, lee literal `INSTALAR-NUBE.md` como en el 2 y sigue su parte «Para Claude» con
   `MODO=espejo`, usando la máquina que dijo que manda («Que mande: …»).
 
+## Si eres Codex (la persona instala con su ChatGPT)
+
+Si eres Codex (la extensión de VS Code o la app de Codex) o la persona dijo «con mi ChatGPT», sigue este mismo guion
+(camino **1**, solo Windows por ahora) con estas diferencias:
+
+- **Primero, en una línea:** «Voy a instalar Artificialica MAX. Te voy a pedir permiso varias veces para usar internet e
+  instalar programas oficiales (Git, Node, Python y Codex): pulsa Aprobar (si te ofrece aprobar para toda la sesión,
+  elígelo). Si Windows abre su propia ventana de permiso, acéptala.» Nunca le pidas que apague el antivirus ni nada de Windows.
+- **Tu sandbox no tiene internet y Git Bash no arranca dentro de él** (sale `CreateFileMapping … Win32 error 5`). Todo
+  comando de bash (PASO 1, PASO 2 y los demás bloques) y todo lo que baja algo (este archivo, `git clone`, `winget`) córrelo
+  **con permisos elevados** (fuera del sandbox; en tu herramienta de comandos, `sandbox_permissions: "require_escalated"`
+  con una justificación corta en español, p. ej. «Bajar e instalar Artificialica MAX»). Si te lo niegan, explícale en una
+  línea para qué es y vuelve a pedirlo una vez.
+- **Plazo de cada comando:** el PASO 2 tarda hasta 10 minutos por vuelta; pídelo con el plazo más largo
+  (`timeout_ms: 600000`). Vuelve a correr el mismo bloque mientras la última línea diga `INSTALAR_SIGUE`.
+- **Tu terminal es PowerShell.** Corre los bloques de bash con Git Bash como dice «Cómo correr los bloques». Si falta
+  Git, instálalo con el `winget` del PASO 1 y usa `& "$env:ProgramFiles\Git\bin\bash.exe" -l <archivo>`.
+- **Si estás en WSL** (`uname -r` dice `microsoft`): no instales ahí. Dile que en VS Code abra Configuración, busque
+  «Codex WSL», lo apague y vuelva a pegar el prompt.
+- **En el PASO 2 usa `OPC="--chatgpt"`.** No instala Claude Code: instala Codex de terminal (el paquete oficial
+  `@openai/codex` de npm, en `~/.artificialica-max/codex`) y usa la sesión de ChatGPT de la persona. Si `INSTALAR_SIGUE
+  login`, se abrió su navegador en la página de OpenAI: que entre con su cuenta de ChatGPT y autorice. Nunca leas,
+  copies ni muestres `~/.codex/auth.json` ni ningún token.
+- **Al terminar**, en «Alma piensa con» escribe «Tu ChatGPT (Codex)» y dile este aviso tal cual: «Con ChatGPT, Alma te
+  pide permiso antes de cambiar, borrar, enviar o instalar algo, pero puede leer archivos de tu computadora fuera de su
+  carpeta sin preguntarte. No guardes contraseñas en archivos de texto.»
+
 ## Reglas que no se rompen
 
 - **Lo suyo no se borra ni se pisa.** Antes de tocar algo que ya existe, lo respaldas («Lo que ya tenía»). Copias, no mueves
@@ -120,7 +166,8 @@ Según el camino:
   `git push --force`, `git clean`, `git stash drop`, y sobrescribir un archivo suyo sin enseñarle la diferencia.
 - **Llaves fuera de tu vista.** Nunca pidas, leas, escribas ni muestres contraseñas, llaves, tokens o códigos, ni el
   contenido de `.env`, `llaves.json`, `acceso.json` o del llavero. Las llaves las pega la persona en Artificialica MAX (Ajustes).
-  Nunca generes ni uses credenciales de su suscripción de Claude: su sesión vive solo en su propio Claude Code.
+  Nunca generes ni uses credenciales de su suscripción de Claude ni de ChatGPT: su sesión vive solo en su propio Claude
+  Code o su propio Codex.
 - **Instaladores oficiales, sin contraseñas.** Instalas lo que falte solo con los scripts de este repo y los
   instaladores oficiales que nombran (nodejs.org, claude.ai, winget, Apple). Nunca uses `sudo` ni escribas
   contraseñas, y nunca apagues protecciones (cuarentena, SmartScreen, antivirus, firewall). Si el sistema muestra su
@@ -213,7 +260,7 @@ volver a correr **el mismo bloque**, sin cambiarle nada:
 
 | Última línea | Qué haces |
 |---|---|
-| `INSTALAR_SIGUE login <texto>` | Dile el texto (se abrió su navegador para entrar a su cuenta de Claude y autorizar) y vuelve a correr el bloque enseguida: sigue instalando mientras él autoriza. |
+| `INSTALAR_SIGUE login <texto>` | Dile el texto (se abrió su navegador para entrar a su cuenta de Claude, o de ChatGPT con `--chatgpt`, y autorizar) y vuelve a correr el bloque enseguida: sigue instalando mientras él autoriza. |
 | `INSTALAR_SIGUE bajando <texto>` | Dile en una línea, con tus palabras, qué está pasando (bajando, verificando, arrancando); nunca le copies líneas del registro. Vuelve a correr el bloque. |
 | `INSTALAR_SIGUE sesion <texto>` | Dile el texto. Vuelve a correr el bloque (abre otra vez el inicio de sesión si se cerró). Si te dice que no paga Claude Pro ni Max, córrelo con `OPC="--sin-sesion"`: la app se abre y en su pantalla «Llaves» conecta OpenRouter con un clic. |
 | `INSTALAR_ESPERA <motivo>` | Dile el motivo en una línea (por ejemplo, aceptar la ventana de Apple), espera 30 segundos y vuelve a correrlo, hasta 20 minutos. |

@@ -20,6 +20,8 @@ export interface RuntimeModel {
   maxContextWindow: number | null
   effectiveContextPercent: number | null
   contextSource: 'runtime-cache' | 'unavailable'
+  /** El modelo por defecto de la cuenta según el App Server (`isDefault`, 17 dic 2026). */
+  isDefault?: boolean
 }
 export type Connection = Pick<CodexRpcClient, 'request' | 'closed' | 'onDisconnect' | 'close' | 'onNotification' | 'onServerRequest' | 'respond' | 'reject'>
 type Factory = (options: { account: string; home: string; cwd: string; bin: string; env?: NodeJS.ProcessEnv }) => Connection
@@ -82,6 +84,7 @@ export class CodexRuntimePool {
           inputModalities: Array.isArray(model.inputModalities) ? model.inputModalities.filter((m): m is string => typeof m === 'string') : [],
           contextWindow: context?.window ?? null, maxContextWindow: context?.maximum ?? null,
           effectiveContextPercent: context?.percent ?? null, contextSource: context ? 'runtime-cache' : 'unavailable',
+          ...(model.isDefault === true ? { isDefault: true } : {}),
         })
       }
       cursor = page.nextCursor ?? undefined

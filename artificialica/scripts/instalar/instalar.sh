@@ -30,9 +30,11 @@
 # `claude auth login --claudeai`).
 set -uo pipefail
 
-D="${1:?uso: instalar.sh <carpeta de Artificialica MAX> [--sin-sesion] [--reemplazar-app-vieja]}"; shift
-SIN_SESION=0; APP_VIEJA=""
-for a in "$@"; do case "$a" in --sin-sesion) SIN_SESION=1 ;; --reemplazar-app-vieja) APP_VIEJA=--reemplazar-app-vieja ;; *) echo "INSTALAR_FALTA opción desconocida: $a"; exit 2 ;; esac; done
+D="${1:?uso: instalar.sh <carpeta de Artificialica MAX> [--sin-sesion] [--chatgpt] [--reemplazar-app-vieja]}"; shift
+SIN_SESION=0; APP_VIEJA=""; CHATGPT=0
+# --chatgpt (17 dic 2026): Alma piensa con el ChatGPT de la persona (Codex, programa oficial de OpenAI), sin Claude Code.
+for a in "$@"; do case "$a" in --sin-sesion) SIN_SESION=1 ;; --chatgpt) CHATGPT=1 ;; --reemplazar-app-vieja) APP_VIEJA=--reemplazar-app-vieja ;; *) echo "INSTALAR_FALTA opción desconocida: $a"; exit 2 ;; esac; done
+if [ "$CHATGPT" = 1 ]; then export ARTIFICIALICA_MOTOR=chatgpt; CUENTA="ChatGPT"; else CUENTA="Claude"; fi
 cd "$D" || { echo "INSTALAR_FALTA no encuentro $D"; exit 4; }
 ARB="$HOME/.artificialica-max"; mkdir -p "$ARB"
 PLAZO_S="${ARTIFICIALICA_INSTALAR_PLAZO_S:-540}"
@@ -43,7 +45,11 @@ quedan() { [ $(( ($(ms) - T0) / 1000 )) -lt "$PLAZO_S" ]; }
 FASE_T=$T0
 fase() { local t; t=$(ms); printf 'INSTALAR_FASE %s %s %s\n' "$1" "$((t - FASE_T))" "${2:-ok}"; FASE_T=$t; }
 vivo() { [ -f "$1" ] && kill -0 "$(cat "$1" 2>/dev/null)" 2>/dev/null; }
-sesion() { claude auth status --json 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.exit(JSON.parse(s).loggedIn?0:1)}catch{process.exit(1)}})'; }
+codex_bin() { for c in "$ARB/codex/codex.cmd" "$ARB/codex/bin/codex" "$(command -v codex 2>/dev/null)"; do [ -n "$c" ] && [ -f "$c" ] && { echo "$c"; return 0; }; done; return 1; }
+sesion() {
+  if [ "$CHATGPT" = 1 ]; then local cb; cb="$(codex_bin)" || return 1; "$cb" login status >/dev/null 2>&1; return; fi
+  claude auth status --json 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.exit(JSON.parse(s).loggedIn?0:1)}catch{process.exit(1)}})'
+}
 V="$(cat VERSION 2>/dev/null)"
 
 # ── 1. Su rama: todo lo suyo vive en mi-max ──────────────────────────────────────────────────────────────────────
@@ -83,12 +89,15 @@ fase arranque
 if [ "$SES" = no ] && [ "$SIN_SESION" = 0 ] && ! vivo "$ARB/login-claude.pid"; then
   if [ -n "${ARTIFICIALICA_INSTALAR_LOGIN:-}" ]; then
     nohup bash -c "$ARTIFICIALICA_INSTALAR_LOGIN" > "$ARB/login-claude.log" 2>&1 </dev/null & echo $! > "$ARB/login-claude.pid"
+  elif [ "$CHATGPT" = 1 ]; then
+    # El login oficial de Codex: abre su navegador en la página de OpenAI; la sesión queda en su ~/.codex, nunca aquí.
+    nohup "$(codex_bin)" login > "$ARB/login-claude.log" 2>&1 </dev/null & echo $! > "$ARB/login-claude.pid"
   else
     nohup claude auth login --claudeai > "$ARB/login-claude.log" 2>&1 </dev/null & echo $! > "$ARB/login-claude.pid"
   fi
   date +%s > "$ARB/login-claude.desde"
   fase login abierto
-  echo "INSTALAR_SIGUE login Se abrió tu navegador para entrar a tu cuenta de Claude: entra y pulsa «Autorizar». Mientras, sigo instalando."
+  echo "INSTALAR_SIGUE login Se abrió tu navegador para entrar a tu cuenta de $CUENTA: entra y pulsa «Autorizar» (o «Continuar»). Mientras, sigo instalando."
   exit 0
 fi
 fase login "$([ "$SES" = si ] && echo ya || echo esperando)"
@@ -153,10 +162,10 @@ if [ "$SES" = no ] && [ "$SIN_SESION" = 0 ]; then
       # El login terminó (lo cerró, venció o falló) sin sesión: la siguiente corrida lo vuelve a abrir.
       rm -f "$ARB/login-claude.pid"
       fase sesion no
-      echo "INSTALAR_SIGUE sesion Todavía no entras a tu cuenta de Claude. Vuelvo a abrir tu navegador para que autorices."
+      echo "INSTALAR_SIGUE sesion Todavía no entras a tu cuenta de $CUENTA. Vuelvo a abrir tu navegador para que autorices."
       exit 0
     fi
-    quedan || { fase sesion esperando; echo "INSTALAR_SIGUE sesion Artificialica MAX ya está listo; falta que autorices tu cuenta de Claude en el navegador."; exit 0; }
+    quedan || { fase sesion esperando; echo "INSTALAR_SIGUE sesion Artificialica MAX ya está listo; falta que autorices tu cuenta de $CUENTA en el navegador."; exit 0; }
     sleep 3
   done
   SES=si
@@ -191,4 +200,4 @@ fase app "$APP"
 SUCIO="$(git status --short | wc -l | tr -d ' ')"
 [ "$SUCIO" = 0 ] || di "Quedaron $SUCIO cambios sin guardar en ~/Artificialica-MAX"
 fase cierre "rama=$(git branch --show-current) sucio=$SUCIO"
-echo "INSTALAR_OK version=$V sesion=$SES app=$APP llave_api=$LLAVE"
+echo "INSTALAR_OK version=$V sesion=$SES app=$APP llave_api=$LLAVE motor=$([ "$CHATGPT" = 1 ] && echo chatgpt || echo claude)"

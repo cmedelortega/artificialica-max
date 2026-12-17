@@ -27,6 +27,8 @@ import {
 import { TopeDeGasto } from '@/features/seguridad/components/Seguridad'
 import { tr, trMarca, trMarcas } from '@/shared/i18n'
 import { trNodos } from '@/shared/i18n'
+import { codexEnCliente } from '@/shared/lib/espacios-chat'
+import { useAccountStore } from '@/features/chat/stores/account-store'
 
 type Modo = 'openrouter' | 'api'
 
@@ -115,7 +117,7 @@ export function useReprobarAlVolver(activo: boolean, probar: () => unknown) {
 }
 
 /** `porLogin`: la sesión llegó después de pulsar «Iniciar sesión con Claude» en este panel (el primer arranque avanza solo). */
-export interface EstadoPanel { listo: boolean; cobra: 'openrouter' | 'anthropic'; motor?: 'suscripcion' | 'llave'; porLogin?: boolean }
+export interface EstadoPanel { listo: boolean; cobra: 'openrouter' | 'anthropic'; motor?: 'suscripcion' | 'llave' | 'chatgpt'; porLogin?: boolean }
 
 /**
  * ¿Hay Claude Code con sesión de suscripción y cuál motor usa el chat? (GET /api/llaves/suscripcion). 22 oct 2026: si
@@ -163,12 +165,16 @@ export function PanelLlaves({ onEstado, compacto = false, control }: { onEstado?
   // ¿La persona pulsó «Iniciar sesión con Claude» aquí? Cuando su sesión aparece, quien monta el panel puede seguir solo.
   const [loginPedido, setLoginPedido] = useState(false)
   const conLlave = hayConQueHablar(estado)
-  const listo = conLlave || conSuscripcion
+  // ChatGPT (17 dic 2026): sin Claude y con Codex con sesión, Alma usa el ChatGPT de la persona (espacio 'codex').
+  const conChatGPT = codexEnCliente() && !conSuscripcion && !conLlave && !!sub.estado?.codex?.sesion
+  const setAccount = useAccountStore(s => s.setAccount)
+  useEffect(() => { if (conChatGPT) setAccount('codex') }, [conChatGPT, setAccount])
+  const listo = conLlave || conSuscripcion || conChatGPT
   const guardadas = ORDEN.filter(m => llaveDe(estado, OPCIONES[m].nombre)?.presente)
   // El chat usa Anthropic antes que OpenRouter (CONTRATO-DAEMON § OPENROUTER_API_KEY): la recarga va a quien cobra.
   const cobra = quienCobra(estado)
 
-  useEffect(() => { onEstado?.({ listo, cobra, motor: conSuscripcion ? 'suscripcion' : 'llave', porLogin: loginPedido && conSuscripcion }) }, [listo, cobra, conSuscripcion, loginPedido, onEstado])
+  useEffect(() => { onEstado?.({ listo, cobra, motor: conSuscripcion ? 'suscripcion' : conChatGPT ? 'chatgpt' : 'llave', porLogin: loginPedido && conSuscripcion }) }, [listo, cobra, conSuscripcion, conChatGPT, loginPedido, onEstado])
   useReprobarAlVolver(app && listo && reprobarAlVolver(prueba), probar)
 
   if (!app) {
@@ -192,6 +198,8 @@ export function PanelLlaves({ onEstado, compacto = false, control }: { onEstado?
             : tr('Se guardan en {almacen}, nunca en un archivo ni en esta pantalla. Artificialica MAX solo las usa para hablar con el modelo en tu nombre.', { almacen })}</span>
         </p>
       )}
+
+      {codexEnCliente() && sub.estado?.codex && !conSuscripcion && <MiChatGPT codex={sub.estado.codex} enUso={conChatGPT} buscando={sub.buscando} onRecargar={sub.recargar} />}
 
       <MiClaudeCode sub={sub.estado} buscando={sub.buscando} onRecargar={sub.recargar} onLogin={(login) => { setLoginPedido(true); sub.setEstado(e => e ? { ...e, login } : e) }} prueba={conSuscripcion ? prueba : null} probando={probando}
         onProbar={probar} onCambio={() => { setPrueba(null); void sub.recargar(true).then(() => probar()) }} onError={setError} />
@@ -277,6 +285,28 @@ export function PanelLlaves({ onEstado, compacto = false, control }: { onEstado?
  * (lo hace el daemon al preguntar). Sin sesión, UN botón «Iniciar sesión con Claude» lanza el login oficial del CLI
  * (y lo instala antes si falta); el regreso se detecta solo, sin recargar ni copiar nada. Lo que falta, en una línea.
  */
+/** Aviso de la opción 1 (decisión de la dueña de la edición, 17 dic 2026): con ChatGPT las lecturas no se preguntan. */
+export const AVISO_LECTURAS_CHATGPT = 'Con ChatGPT, Alma te pide permiso antes de cambiar, borrar, enviar o instalar algo, pero puede LEER archivos de tu computadora fuera de su carpeta sin preguntarte. No guardes contraseñas en archivos de texto. Con Claude esas lecturas sí se bloquean.'
+
+/** ChatGPT (Codex) en la edición con ChatGPT: lo detecta el daemon (`codex login status`); el login lo hace la persona. */
+function MiChatGPT({ codex, enUso, buscando, onRecargar }: { codex: { instalado: boolean; sesion: boolean }; enUso: boolean; buscando: boolean; onRecargar: (fresco?: boolean) => Promise<void> }) {
+  return (
+    <section className={`rounded-2xl border p-4 ${enUso ? 'border-brand/40 bg-brand/[0.06]' : 'border-border-subtle bg-surface/70'}`} aria-label={tr('Mi ChatGPT')}>
+      <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-foreground"><Terminal className="size-4 text-brand-ink" aria-hidden /> {tr('Mi ChatGPT')}
+        {enUso && <span className="rounded-full bg-success/12 px-2 py-0.5 text-[11px] font-medium text-success">{tr('En uso')}</span>}</h3>
+      {enUso
+        ? <p className="mt-1 text-[13px] leading-relaxed text-foreground/90">{tr('Alma habla con tu ChatGPT (Codex) y tu suscripción, sin llaves.')}</p>
+        : <p className="mt-1 text-[13px] leading-relaxed text-foreground/90">{codex.instalado ? tr('Encontré Codex, pero sin tu sesión de ChatGPT. Entra con tu cuenta (en tu Codex, o con «codex login») y pulsa «Revisar de nuevo».') : tr('No encontré Codex en esta computadora.')}</p>}
+      <Aviso tono="info" className="mt-3">{tr(AVISO_LECTURAS_CHATGPT)}</Aviso>
+      {!enUso && (
+        <button type="button" className="mt-3 min-h-10 rounded-lg px-3 text-[13px] text-muted hover:bg-foreground/[0.06] hover:text-foreground" onClick={() => void onRecargar(true)} disabled={buscando}>
+          {buscando ? tr('Revisando…') : tr('Revisar de nuevo')}
+        </button>
+      )}
+    </section>
+  )
+}
+
 function MiClaudeCode({ sub, buscando, onRecargar, onLogin, prueba, probando, onProbar, onCambio, onError }: {
   sub: EstadoSuscripcion | null; buscando: boolean; onRecargar: (fresco?: boolean) => Promise<void>; onLogin: (l: NonNullable<EstadoSuscripcion['login']>) => void
   prueba: PruebaLlave | null; probando: boolean; onProbar: () => unknown; onCambio: () => void; onError: (m: string | null) => void
@@ -364,7 +394,7 @@ function MiClaudeCode({ sub, buscando, onRecargar, onLogin, prueba, probando, on
         {botonEntrar(true)}
         {revisar}
       </div>
-      {sub.codex?.sesion && <p className="mt-2 text-[12.5px] text-muted">{tr('También encontré Codex con tu cuenta de ChatGPT; Artificialica MAX todavía no lo usa (llega cuando tenga la misma guardia que Claude).')}</p>}
+      {sub.codex?.sesion && !codexEnCliente() && <p className="mt-2 text-[12.5px] text-muted">{tr('También encontré Codex con tu cuenta de ChatGPT; Artificialica MAX todavía no lo usa (llega cuando tenga la misma guardia que Claude).')}</p>}
     </section>
   )
 }

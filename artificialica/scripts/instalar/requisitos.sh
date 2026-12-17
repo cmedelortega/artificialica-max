@@ -114,6 +114,25 @@ if ! "$PY" -c 'import sys; assert sys.version_info >= (3, 8)' >/dev/null 2>&1; t
 fi
 di "Python $("$PY" -c 'import platform; print(platform.python_version())')"
 
+# ── ChatGPT (17 dic 2026): con ARTIFICIALICA_MOTOR=chatgpt no se instala Claude Code: se instala Codex, el programa
+# oficial de OpenAI (paquete npm @openai/codex), en ~/.artificialica-max/codex. Su sesión la abre la persona con su cuenta
+# de ChatGPT; de `codex login status` solo se toma si hay sesión. Nunca se lee ~/.codex.
+if [ "${ARTIFICIALICA_MOTOR:-}" = chatgpt ]; then
+  CX="$ARB/codex"
+  codex_bin() { for c in "$CX/codex.cmd" "$CX/bin/codex" "$(command -v codex 2>/dev/null)"; do [ -n "$c" ] && [ -f "$c" ] && { echo "$c"; return 0; }; done; return 1; }
+  if ! codex_bin >/dev/null; then
+    di "Instalando Codex, el programa oficial de OpenAI para usar tu ChatGPT (npm @openai/codex)…"
+    npm install -g --prefix "$CX" --no-fund --no-audit --loglevel=error @openai/codex >/dev/null 2>&1 \
+      || falta "no pude instalar Codex (npm @openai/codex). Revisa tu internet y vuelve a correr este script"
+  fi
+  CB="$(codex_bin)" || falta "no encuentro Codex después de instalarlo"
+  CODEX_V="$("$CB" --version 2>/dev/null | head -1 | awk '{print $NF}')"
+  SESION=no; "$CB" login status >/dev/null 2>&1 && SESION=si
+  di "Codex $CODEX_V · sesión de ChatGPT: $SESION"
+  printf 'REQUISITOS_OK node=%s python=%s claude=no codex=%s sesion=%s\n' "$(node -v)" "$("$PY" -c 'import platform; print(platform.python_version())')" "$CODEX_V" "$SESION"
+  exit 0
+fi
+
 # ── Claude Code (programa de terminal) ────────────────────────────────────────────────────────────────────────────────
 if ! command -v claude >/dev/null 2>&1; then
   di "Instalando Claude Code para la terminal (instalador oficial de claude.ai, sin administrador)…"

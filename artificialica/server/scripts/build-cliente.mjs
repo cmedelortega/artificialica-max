@@ -48,6 +48,9 @@ for (const extra of extras) cpSync(join(SERVER, extra), join(DESTINO, extra), { 
 // nadie le pase ARTIFICIALICA_EDICION (`dist/edicion.js` lo busca en `dist/../EDICION`). El repo de Daniel no lo tiene.
 const marcador = join(SERVER, '..', 'EDICION')
 if (existsSync(marcador)) { cpSync(marcador, join(DESTINO, 'EDICION')); console.log('build:cliente: EDICION copiado (marcador de edición del repo)') }
+// Versión con ChatGPT (17 dic 2026): el marcador CODEX («activo») enciende el motor Codex con su guardia (cliente/guardia-codex.ts).
+const marcadorCodex = join(SERVER, '..', 'CODEX')
+if (existsSync(marcadorCodex)) { cpSync(marcadorCodex, join(DESTINO, 'CODEX')); console.log('build:cliente: CODEX copiado (motor ChatGPT con guardia)') }
 
 // 3. Dependencias de producción para esta plataforma (sin scripts de desarrollo; better-sqlite3 baja su binario).
 const npm = win ? 'npm.cmd' : 'npm'

@@ -20,8 +20,16 @@ export const esEspacioChat = (v: unknown): v is EspacioChat => ESPACIOS_CHAT.inc
  * El sin filtro (abliterated) existe en las dos desde v0.2.23: el alumno lo conecta con SU llave de abliteration.ai.
  */
 export const ESPACIOS_SOLO_ORIGINAL = ['bro', 'codex', 'yt'] as const
+/**
+ * ChatGPT en la edición cliente (17 dic 2026): con `ARTIFICIALICA_CODEX=1` (daemon) o `NEXT_PUBLIC_ARTIFICIALICA_CODEX=1`
+ * (horneada en la web al construir) existe el espacio 'codex' con el ChatGPT del alumno, bajo la guardia de
+ * `server/src/cliente/guardia-codex.ts`. 'bro' y 'yt' siguen siendo solo de la instalación original.
+ */
+// `process.env.NEXT_PUBLIC_…` se escribe literal: Next solo lo hornea en el navegador si se lee así, sin alias.
+const CODEX_HORNEADO = process.env.NEXT_PUBLIC_ARTIFICIALICA_CODEX === '1'
+export const codexEnCliente = (): boolean => CODEX_HORNEADO || (typeof process !== 'undefined' && process.env?.ARTIFICIALICA_CODEX === '1')
 export const espacioDisponible = (v: unknown, cliente: boolean): boolean =>
-  esEspacioChat(v) && !(cliente && (ESPACIOS_SOLO_ORIGINAL as readonly string[]).includes(v as string))
+  esEspacioChat(v) && !(cliente && (ESPACIOS_SOLO_ORIGINAL as readonly string[]).includes(v as string) && !(v === 'codex' && codexEnCliente()))
 export const esEspacioApi = (v: unknown): v is EspacioApi => ESPACIOS_API.includes(v as EspacioApi)
 /** Espacios que corre el Claude SDK (suscripción). */
 export const esEspacioClaude = (v: unknown): boolean => v === 'default' || v === 'bro'
